@@ -3556,7 +3556,8 @@ class PodeTable extends PodeRefreshableElement {
             return;
         }
 
-        var rowIndex = row.index();
+        var rawSubId = row.attr('pode-sub-id');
+        var subId = rawSubId != null ? parseInt(rawSubId, 10) : row.index();
 
         // update the row's data
         if (data.Data) {
@@ -3573,7 +3574,7 @@ class PodeTable extends PodeRefreshableElement {
                 cell.empty();
 
                 if (Array.isArray(rowData) || (rowData && rowData.ObjectType)) {
-                    renderResult = this.render(rowData, null, this, { subId: rowIndex });
+                    renderResult = this.render(rowData, null, this, { subId: subId });
                     html = renderResult.html;
                     var items = convertToArray(rowData);
                     convertToArray(renderResult.elements).forEach((e, i) => {
@@ -3690,7 +3691,7 @@ class PodeTable extends PodeRefreshableElement {
         var renderResult = null;
 
         data.Data.forEach((item, index) => {
-            value = `<tr ${item[this.dataColumn] != null ? `pode-data-value="${item[this.dataColumn]}"` : ''}>`;
+            value = `<tr pode-sub-id='${index}' ${item[this.dataColumn] != null ? `pode-data-value="${item[this.dataColumn]}"` : ''}>`;
             elements = [];
 
             if (this.multiselect) {
