@@ -4803,15 +4803,15 @@ class PodeTab extends PodeCyclingChildElement {
         var link = null;
 
         if (id) {
-            link = $(`a.nav-link#${id}${filter}`);
+            link = $(`a.nav-link[data-bs-toggle='tab']#${id}${filter}`);
         }
         else if (data.Name) {
             if (sender) {
-                link = sender.find(`a.nav-link[name="${data.Name}"]${filter}`);
+                link = sender.find(`a.nav-link[data-bs-toggle='tab'][name="${data.Name}"]${filter}`);
             }
 
             if (!link || link.length === 0) {
-                link = $(`a.nav-link[name="${data.Name}"]${filter}`);
+                link = $(`a.nav-link[data-bs-toggle='tab'][name="${data.Name}"]${filter}`);
             }
         }
 
