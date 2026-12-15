@@ -3626,6 +3626,12 @@ class PodeTable extends PodeRefreshableElement {
             head.append(value);
         }
 
+        // get senderId if present, and set on table as 'for'
+        if (getTagName(sender) === 'form') {
+            this.element.attr('for', sender.attr('id'));
+            this.element.find('.pode-table-refresh').show();
+        }
+
         // clear the table if no data
         if (data.Data.length <= 0) {
             this.clear(data, sender, opts);
@@ -3634,12 +3640,6 @@ class PodeTable extends PodeRefreshableElement {
 
         // get data keys for table columns
         var keys = Object.keys(data.Data[0]);
-
-        // get senderId if present, and set on table as 'for'
-        if (getTagName(sender) === 'form') {
-            this.element.attr('for', sender.attr('id'));
-            this.element.find('.pode-table-refresh').show();
-        }
 
         // table headers
         value = '<tr>';
@@ -5120,7 +5120,7 @@ class PodeChart extends PodeRefreshableElement {
         super.update(data, sender, opts);
 
         // get senderId if present, and set on chart as 'for'
-        if (getTagName(sender) === 'form') {
+        if (this.element && getTagName(sender) === 'form') {
             this.element.attr('for', sender.attr('id'));
             this.element.find('.pode-chart-refresh').show();
         }
