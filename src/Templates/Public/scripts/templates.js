@@ -1608,11 +1608,12 @@ class PodeRefreshableElement extends PodeTextualElement {
         // button
         return `<button
             type='button'
-            class='btn btn-no-text btn-outline-secondary pode-action-btn pode-${this.getType()}-refresh pode-refresh-btn'
+            class='btn btn-no-text btn-outline-secondary pode-action-btn pode-${this.getType()}-refresh pode-refresh-btn position-relative'
             for='${this.uuid}'
             data-bs-title='Refresh'
             data-bs-toggle='tooltip'>
                 <span class='mdi mdi-refresh mdi-size-20'></span>
+                <span class='pode-refresh-spinner spinner-border spinner-border-sm' role='status' aria-hidden='true' style='display: none'></span>
         </button>`;
     }
 
@@ -3027,6 +3028,19 @@ class PodeTable extends PodeRefreshableElement {
         </span>`;
     }
 
+    spinner(show) {
+        if (!this.hasSpinner || (!show && this.loading)) {
+            return;
+        }
+
+        var refreshBtn = this.element.find('.pode-table-refresh');
+        refreshBtn.find('.mdi-refresh').css('visibility', show ? 'hidden' : '');
+        refreshBtn.find('.pode-refresh-spinner').toggle(show);
+
+        var hasRows = this.element.find('table tbody tr').length > 0;
+        this.element.find(`span.pode-spinner[for="${this.uuid}"]`).toggle(show && !hasRows);
+    }
+
     getPagingInfo() {
         if (!this.paging.enabled) {
             return null;
@@ -3186,9 +3200,7 @@ class PodeTable extends PodeRefreshableElement {
 
         super.load(data, sender, opts);
 
-        // show spinner
         opts = opts ?? {};
-        this.element.find('table tbody').empty();
 
         // define any table paging
         var query = '';

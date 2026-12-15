@@ -367,6 +367,15 @@ a.disabled {
     border-width: 1px;
 }
 
+.pode-refresh-btn .pode-refresh-spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+}
+
 .btn-icon-only {
     padding-left: 0.2em;
     padding-right: 0.2em;

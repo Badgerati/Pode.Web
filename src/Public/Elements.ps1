@@ -3197,6 +3197,21 @@ function New-PodeWebTable {
                     $paginate = $ElementData.Paging.Enabled
                     $result = ($result | Update-PodeWebTable -Id $ElementData.ID -Columns $ElementData.Columns -Paginate:$paginate)
                 }
+                elseif ($WebEvent.Response.Headers['X-PODE-WEB-PROCESSING-ASYNC'] -ne '1') {
+                    $hasTableAction = [bool]$WebEvent.Metadata['__pode_web_table_action__']
+                    if (!$hasTableAction -and ($null -ne $wrapped)) {
+                        foreach ($item in $wrapped) {
+                            if (($item.ObjectType -ieq 'Table') -and ($item.Operation -iin @('Update', 'Clear')) -and (($item.ID -ieq $ElementData.ID) -or ($item.Name -ieq $ElementData.Name))) {
+                                $hasTableAction = $true
+                                break
+                            }
+                        }
+                    }
+
+                    if (!$hasTableAction) {
+                        $result = @(Clear-PodeWebTable -Id $ElementData.ID)
+                    }
+                }
 
                 $result = Join-PodeWebDynamicOutput -Wrapped $wrapped -Output $result
 
