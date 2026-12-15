@@ -4793,6 +4793,35 @@ class PodeTab extends PodeCyclingChildElement {
         }
     }
 
+    static findId(data, sender, filter, opts) {
+        if (data.UUID) {
+            return data.UUID;
+        }
+
+        filter = filter ?? '';
+        var id = this.makeId(data, opts);
+        var link = null;
+
+        if (id) {
+            link = $(`a.nav-link#${id}${filter}`);
+        }
+        else if (data.Name) {
+            if (sender) {
+                link = sender.find(`a.nav-link[name="${data.Name}"]${filter}`);
+            }
+
+            if (!link || link.length === 0) {
+                link = $(`a.nav-link[name="${data.Name}"]${filter}`);
+            }
+        }
+
+        if (link && link.length > 0) {
+            return link.first().attr('for');
+        }
+
+        return super.findId(data, sender, filter, opts);
+    }
+
     new(data, sender, opts) {
         return `<div
             id='${this.id}_content'
@@ -4820,8 +4849,9 @@ class PodeTab extends PodeCyclingChildElement {
     }
 
     open(data, sender, opts) {
-        if (!this.active) {
-            this.parent.element.find(`.nav-link#${this.id}`).trigger('click');
+        var link = this.parent.element.find(`a.nav-link[data-bs-toggle='tab'][for='${this.uuid}']`)[0];
+        if (link) {
+            bootstrap.Tab.getOrCreateInstance(link).show();
         }
 
         super.open(data, sender, opts);
