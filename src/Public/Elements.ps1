@@ -3209,7 +3209,7 @@ function New-PodeWebTable {
                     }
 
                     if (!$hasTableAction) {
-                        $result = @(Clear-PodeWebTable -Id $ElementData.ID)
+                        $result = (Clear-PodeWebTable -Id $ElementData.ID)
                     }
                 }
 

@@ -3029,7 +3029,7 @@ class PodeTable extends PodeRefreshableElement {
     }
 
     spinner(show) {
-        if (!this.hasSpinner || (!show && this.loading)) {
+        if (!this.hasSpinner || !this.element || (!show && this.loading)) {
             return;
         }
 
@@ -3038,7 +3038,8 @@ class PodeTable extends PodeRefreshableElement {
         refreshBtn.find('.pode-refresh-spinner').toggle(show);
 
         var hasRows = this.element.find('table tbody tr').length > 0;
-        this.element.find(`span.pode-spinner[for="${this.uuid}"]`).toggle(show && !hasRows);
+        var showBottomSpinner = !hasRows || (refreshBtn.length === 0 && !this.autoRefresh.enabled);
+        this.element.find(`span.pode-spinner[for="${this.uuid}"]`).toggle(show && showBottomSpinner);
     }
 
     getPagingInfo() {
@@ -3260,7 +3261,18 @@ class PodeTable extends PodeRefreshableElement {
         }
 
         // invoke and load table content
-        sendAjaxReq(url, query, this, true, () => { this.loading = false; }, null, { successCallbackBefore: true });
+        sendAjaxReq(
+            url,
+            query,
+            this,
+            true,
+            () => { this.loading = false; },
+            () => {
+                this.loading = false;
+                this.spinner(false);
+            },
+            { successCallbackBefore: true }
+        );
         this.loading = true;
     }
 

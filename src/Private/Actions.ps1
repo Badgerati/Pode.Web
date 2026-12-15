@@ -31,7 +31,7 @@ function Send-PodeWebAction {
         -EventType 'pode.web.action' `
         -Data $Value
 
-    if (($null -ne $WebEvent) -and ($null -ne $WebEvent.Metadata) -and ($Value.ObjectType -ieq 'Table') -and ($Value.Operation -iin @('Update', 'Clear'))) {
+    if (($null -ne $WebEvent) -and ($null -ne $WebEvent.Metadata) -and ($null -ne $ElementData) -and ($Value.ObjectType -ieq 'Table') -and ($Value.Operation -iin @('Update', 'Clear')) -and (($Value.ID -ieq $ElementData.ID) -or ($Value.Name -ieq $ElementData.Name))) {
         $WebEvent.Metadata['__pode_web_table_action__'] = $true
     }
 
