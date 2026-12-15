@@ -1617,6 +1617,10 @@ class PodeRefreshableElement extends PodeTextualElement {
     }
 
     bind(data, sender, opts) {
+        if (!this.element) {
+            return;
+        }
+
         super.bind(data, sender, opts);
         var obj = this;
 
@@ -2223,18 +2227,18 @@ class PodeIcon extends PodeContentElement {
         }
 
         // remove existing hover handlers before re-binding
-        obj.silence(ele, 'mouseover');
-        obj.silence(ele, 'mouseout');
+        obj.silence(ele, 'mouseover.podeIconHover');
+        obj.silence(ele, 'mouseout.podeIconHover');
 
         // do we have a hover icon?
         if (this.icons.hover) {
             // add mouseover
-            obj.listen(ele, 'mouseover', function(e, target, sender) {
+            obj.listen(ele, 'mouseover.podeIconHover', function(e, target, sender) {
                 (sender.icon ?? sender).switch({ State: 'hover' }, sender, null);
             });
 
             // add mouseout
-            obj.listen(ele, 'mouseout', function(e, target, sender) {
+            obj.listen(ele, 'mouseout.podeIconHover', function(e, target, sender) {
                 (sender.icon ?? sender).switch({ State: 'base' }, sender, null);
             });
         }
@@ -3254,10 +3258,12 @@ class PodeTable extends PodeRefreshableElement {
     }
 
     bind(data, sender, opts) {
-        if (this.element) {
-            this.silence(this.element.find('.pode-table-export, .pode-table-button'), 'click');
-            this.silence(this.element.find('input.pode-table-filter'), 'keyup');
+        if (!this.element) {
+            return;
         }
+
+        this.silence(this.element.find('.pode-table-export, .pode-table-button, table thead th, tbody tr, nav[role="pagination"] .pagination a.page-link, table thead th.pode-table-select-col input, table tbody td.pode-table-select-col input, table tbody td.pode-table-select-col'), 'click');
+        this.silence(this.element.find('input.pode-table-filter, nav[role="pagination"] input.page-size'), 'keyup');
 
         super.bind(data, sender, opts);
         var obj = this;
