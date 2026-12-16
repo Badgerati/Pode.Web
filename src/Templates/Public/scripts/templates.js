@@ -3570,10 +3570,12 @@ class PodeTable extends PodeRefreshableElement {
             return;
         }
 
-        var rowIndex = row.index();
+        var rawSubId = row.attr('pode-sub-id');
+        var subId = rawSubId != null ? parseInt(rawSubId, 10) : row.index();
 
         // update the row's data
         if (data.Data) {
+            var head = this.element.find('table thead');
             var keys = Object.keys(data.Data);
             var elements = [];
             var renderResult = null;
@@ -3581,21 +3583,33 @@ class PodeTable extends PodeRefreshableElement {
             keys.forEach((key) => {
                 var html = '';
                 var rowData = data.Data[key];
+                var cell = row.find(`td[pode-column="${key}"]`);
+                var header = head.find(`th[name='${key}']`);
+                cell.empty();
 
-                if (Array.isArray(rowData) || rowData.ObjectType) {
-                    renderResult = this.render(rowData, null, this, { subId: rowIndex });
+                if (Array.isArray(rowData) || (rowData && rowData.ObjectType)) {
+                    renderResult = this.render(rowData, null, this, { subId: subId });
                     html = renderResult.html;
-                    elements.push(...(renderResult.elements));
+                    var items = convertToArray(rowData);
+                    convertToArray(renderResult.elements).forEach((e, i) => {
+                        elements.push({
+                            item: e,
+                            data: items[i]
+                        });
+                    });
                 }
-                else {
+                else if (rowData != null) {
                     html = this.sanitize(rowData);
                 }
+                else if (header.length > 0 && header.attr('default-value')) {
+                    html = this.sanitize(header.attr('default-value'));
+                }
 
-                row.find(`td[pode-column="${key}"]`).html(html);
+                cell.html(html);
             });
 
             elements.forEach((e) => {
-                e.finalise(null, rowData, sender, true, opts);
+                e.item.finalise(null, e.data, sender, true, opts);
             });
         }
 
@@ -3692,7 +3706,7 @@ class PodeTable extends PodeRefreshableElement {
         var renderResult = null;
 
         data.Data.forEach((item, index) => {
-            value = `<tr ${item[this.dataColumn] != null ? `pode-data-value="${item[this.dataColumn]}"` : ''}>`;
+            value = `<tr pode-sub-id='${index}' ${item[this.dataColumn] != null ? `pode-data-value="${item[this.dataColumn]}"` : ''}>`;
             elements = [];
 
             if (this.multiselect) {
@@ -3724,17 +3738,18 @@ class PodeTable extends PodeRefreshableElement {
                 if (Array.isArray(item[key]) || (item[key] && item[key].ObjectType)) {
                     renderResult = this.render(item[key], null, this, { subId: index });
                     value += renderResult.html;
-                    convertToArray(renderResult.elements).forEach((e) => {
+                    var cellItems = convertToArray(item[key]);
+                    convertToArray(renderResult.elements).forEach((e, i) => {
                         elements.push({
-                            key: key,
-                            item: e
+                            item: e,
+                            data: cellItems[i]
                         });
                     });
                 }
                 else if (item[key] != null) {
                     value += this.sanitize(item[key]);
                 }
-                else if (!item[key] && header.length > 0) {
+                else if (!item[key] && header.length > 0 && header.attr('default-value')) {
                     value += this.sanitize(header.attr('default-value'));
                 }
 
@@ -3744,7 +3759,7 @@ class PodeTable extends PodeRefreshableElement {
             body.append(value);
 
             elements.forEach((e) => {
-                e.item.finalise(null, item[e.key], sender, true, opts);
+                e.item.finalise(null, e.data, sender, true, opts);
             });
         });
 
