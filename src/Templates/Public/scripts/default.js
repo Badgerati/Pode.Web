@@ -176,6 +176,27 @@ function getUrl(subpath) {
     return `${base.replace(/\/$/, '')}${subpath}`;
 }
 
+function expandUrl(url, addOrigin = false) {
+    // if url already starts with http or https, return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+        return url;
+    }
+
+    // ensure url starts with a slash
+    url = url ?? '';
+    if (url && !url.startsWith('/')) {
+        url = `/${url}`;
+    }
+
+    // construct the full URL with the app path, and optionally add the origin
+    var fullUrl = `${getAppPath()}${url}`;
+    if (addOrigin) {
+        fullUrl = `${window.location.origin}${fullUrl}`;
+    }
+
+    return fullUrl;
+}
+
 function getPageUrl(subpath) {
     subpath = subpath ?? '';
     if (subpath && !subpath.startsWith('/')) {
@@ -186,14 +207,7 @@ function getPageUrl(subpath) {
         return getUrl(subpath);
     }
 
-    var base = `${window.location.origin}`;
-
-    var appPath = getAppPath();
-    if (appPath) {
-        base += `/${appPath}`;
-    }
-
-    return `${base}/pode.web-dynamic/pages/${PAGE_ID}${subpath}`;
+    return expandUrl(`/pode.web-dynamic/pages/${PAGE_ID}${subpath}`, true);
 }
 
 function loadBreadcrumb() {
@@ -271,14 +285,7 @@ function mountCodeTheme() {
     var link = document.createElement('link');
     link.rel = 'stylesheet';
     link.type = 'text/css';
-
-    var url = `/pode.web-static/libs/highlightjs/styles/a11y-${theme}.min.css`;
-    var appPath = getAppPath();
-    if (appPath) {
-        url = `${appPath}${url}`;
-    }
-
-    link.href = url;
+    link.href = expandUrl(`/pode.web-static/libs/highlightjs/styles/a11y-${theme}.min.css`);
     link.id = 'pode-code-theme';
     document.head.appendChild(link);
 }
@@ -301,8 +308,6 @@ function setPodeTheme(theme, isInbuilt, base, customUrl) {
     $('head link#pode-custom-theme').remove();
 
     // temp vars
-    var url = '';
-    var appPath = getAppPath();
     var linkOnloadFunc = () => {
         PodeElementFactory.setTheme(theme);
     };
@@ -312,13 +317,7 @@ function setPodeTheme(theme, isInbuilt, base, customUrl) {
         var link = document.createElement('link');
         link.rel = 'stylesheet';
         link.type = 'text/css';
-
-        url = `/pode.web-static/styles/themes/${(isInbuilt ? theme : base).toLowerCase()}.css`;
-        if (appPath) {
-            url = `${appPath}${url}`;
-        }
-
-        link.href = url;
+        link.href = expandUrl(`/pode.web-static/styles/themes/${(isInbuilt ? theme : base).toLowerCase()}.css`);
         link.id = 'pode-inbuilt-theme';
 
         // optional bind to reset theme for some elements onload
@@ -335,13 +334,7 @@ function setPodeTheme(theme, isInbuilt, base, customUrl) {
         var link = document.createElement('link');
         link.rel = 'stylesheet';
         link.type = 'text/css';
-
-        url = customUrl;
-        if (appPath) {
-            url = `${appPath}${url}`;
-        }
-
-        link.href = url;
+        link.href = expandUrl(customUrl);
         link.id = 'pode-custom-theme';
 
         // optional bind to reset theme for some elements onload
@@ -519,7 +512,13 @@ function setValidationError(element) {
 }
 
 function getAppPath() {
-    return $('body').attr('pode-app-path');
+    var path = $('body').attr('pode-app-path') ?? '';
+
+    if (path && !path.startsWith('/')) {
+        path = `/${path}`;
+    }
+
+    return path;
 }
 
 function sendAjaxReq(url, data, sender, useActions, successCallback, errorCallback, opts, button) {
@@ -541,10 +540,7 @@ function sendAjaxReq(url, data, sender, useActions, successCallback, errorCallba
     removeValidationErrors(senderElement);
 
     // add app path to url (for the likes of IIS)
-    var appPath = getAppPath();
-    if (appPath) {
-        url = `${appPath}${url}`;
-    }
+    url = expandUrl(url);
 
     // add current query string
     if (window.location.search) {
