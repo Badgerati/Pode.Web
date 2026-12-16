@@ -2686,7 +2686,6 @@ function New-PodeWebChart {
         [switch]
         $AutoRefresh,
 
-        [Parameter(ParameterSetName = 'Dynamic')]
         [switch]
         $NoRefresh,
 
@@ -3026,8 +3025,6 @@ function New-PodeWebTable {
         [switch]
         $NoExport,
 
-        [Parameter(ParameterSetName = 'Dynamic')]
-        [Parameter(ParameterSetName = 'Csv')]
         [switch]
         $NoRefresh,
 
@@ -3878,7 +3875,7 @@ function New-PodeWebTile {
     }
 
     # main route to load tile value
-    $basePath = "/pode.web-dynamic/elements/tile/$($Id)/data"
+    $basePath = "/pode.web-dynamic/elements/tile/$($Id)"
     $routePath = "$($basePath)/data"
     if (($null -ne $ScriptBlock) -and !(Test-PodeWebRoute -Path $routePath)) {
         # check for scoped vars
@@ -3940,7 +3937,7 @@ function New-PodeWebTile {
     $clickPath = "$($basePath)/click"
     if (($null -ne $ClickScriptBlock) -and !(Test-PodeWebRoute -Path $clickPath)) {
         # check for scoped vars
-        $ClickScriptBlock, $clickUsingVars = Convert-PodeScopedVariables -ScriptBlock $ScriptBlock -PSSession $PSCmdlet.SessionState
+        $ClickScriptBlock, $clickUsingVars = Convert-PodeScopedVariables -ScriptBlock $ClickScriptBlock -PSSession $PSCmdlet.SessionState
         $clickLogic = @{
             ScriptBlock    = $ClickScriptBlock
             UsingVariables = $clickUsingVars
@@ -4715,7 +4712,32 @@ function New-PodeWebModal {
     # generate ID
     $Id = Get-PodeWebElementId -Tag Modal -Id $Id -Name $Name
 
+    if ($null -eq $ScriptBlock) {
+        $ButtonType = @('Close')
+    }
+
     $routePath = "/pode.web-dynamic/elements/modal/$($Id)/submit"
+
+    $element = @{
+        Operation     = 'New'
+        ComponentType = 'Element'
+        ObjectType    = 'Modal'
+        Name          = $Name
+        DisplayName   = (Protect-PodeWebValue -Value $DisplayName -Default $Name -Encode)
+        ID            = $Id
+        Icon          = (Protect-PodeWebIconType -Icon $Icon -Element 'Modal')
+        Content       = $Content
+        CloseText     = (Protect-PodeWebValue -Value $CloseText -Default 'Close' -Encode)
+        SubmitText    = (Protect-PodeWebValue -Value $SubmitText -Default 'Submit' -Encode)
+        ResetText     = (Protect-PodeWebValue -Value $ResetText -Default 'Reset' -Encode)
+        Size          = $Size
+        AsForm        = $AsForm.IsPresent
+        ButtonType    = $ButtonType.ToLowerInvariant()
+        Method        = $Method
+        Action        = (Protect-PodeWebValue -Value $Action -Default $routePath)
+        NoEvents      = $true
+    }
+
     if (($null -ne $ScriptBlock) -and !(Test-PodeWebRoute -Path $routePath)) {
         # check for scoped vars
         $ScriptBlock, $usingVars = Convert-PodeScopedVariables -ScriptBlock $ScriptBlock -PSSession $PSCmdlet.SessionState
@@ -4735,43 +4757,32 @@ function New-PodeWebModal {
 
         $argList = @(
             @{ Data = $ArgumentList },
+            $element,
+            $ElementData,
             $elementLogic
         )
 
         Add-PodeRoute -Method Post -Path $routePath -Authentication $auth -ArgumentList $argList -EndpointName $EndpointName -ScriptBlock {
-            param($Data, $Logic)
-            Set-PodeWebMetadata
-            $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+            param($Data, $Element, $Parent, $Logic)
+            $global:ElementData = $Element
+            $global:ParentData = $Parent
 
-            if ($null -ne $result) {
-                Write-PodeJsonResponse -Value $result
+            try {
+                Set-PodeWebMetadata
+                $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+
+                if ($null -ne $result) {
+                    Write-PodeJsonResponse -Value $result
+                }
+            }
+            finally {
+                $global:ElementData = $null
+                $global:ParentData = $null
             }
         }
     }
 
-    if ($null -eq $ScriptBlock) {
-        $ButtonType = @('Close')
-    }
-
-    return @{
-        Operation     = 'New'
-        ComponentType = 'Element'
-        ObjectType    = 'Modal'
-        Name          = $Name
-        DisplayName   = (Protect-PodeWebValue -Value $DisplayName -Default $Name -Encode)
-        ID            = $Id
-        Icon          = (Protect-PodeWebIconType -Icon $Icon -Element 'Modal')
-        Content       = $Content
-        CloseText     = (Protect-PodeWebValue -Value $CloseText -Default 'Close' -Encode)
-        SubmitText    = (Protect-PodeWebValue -Value $SubmitText -Default 'Submit' -Encode)
-        ResetText     = (Protect-PodeWebValue -Value $ResetText -Default 'Reset' -Encode)
-        Size          = $Size
-        AsForm        = $AsForm.IsPresent
-        ButtonType    = $ButtonType.ToLowerInvariant()
-        Method        = $Method
-        Action        = (Protect-PodeWebValue -Value $Action -Default $routePath)
-        NoEvents      = $true
-    }
+    return $element
 }
 
 function New-PodeWebHero {
@@ -4926,6 +4937,16 @@ function New-PodeWebSteps {
     # generate ID
     $Id = Get-PodeWebElementId -Tag Steps -Id $Id -Name $Name
 
+    $element = @{
+        Operation     = 'New'
+        ComponentType = 'Element'
+        ObjectType    = 'Steps'
+        Name          = $Name
+        ID            = $Id
+        Steps         = $Steps
+        NoEvents      = $true
+    }
+
     # add route
     $routePath = "/pode.web-dynamic/elements/steps/$($Id)/submit"
     if (($null -ne $ScriptBlock) -and !(Test-PodeWebRoute -Path $routePath)) {
@@ -4947,28 +4968,32 @@ function New-PodeWebSteps {
 
         $argList = @(
             @{ Data = $ArgumentList },
+            $element,
+            $ElementData,
             $elementLogic
         )
 
         Add-PodeRoute -Method Post -Path $routePath -Authentication $auth -ArgumentList $argList -EndpointName $EndpointName -ScriptBlock {
-            param($Data, $Logic)
-            Set-PodeWebMetadata
-            $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+            param($Data, $Element, $Parent, $Logic)
+            $global:ElementData = $Element
+            $global:ParentData = $Parent
 
-            if ($null -ne $result) {
-                Write-PodeJsonResponse -Value $result
+            try {
+                Set-PodeWebMetadata
+                $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+
+                if ($null -ne $result) {
+                    Write-PodeJsonResponse -Value $result
+                }
+            }
+            finally {
+                $global:ElementData = $null
+                $global:ParentData = $null
             }
         }
     }
 
-    return @{
-        Operation     = 'New'
-        ComponentType = 'Element'
-        ObjectType    = 'Steps'
-        ID            = $Id
-        Steps         = $Steps
-        NoEvents      = $true
-    }
+    return $element
 }
 
 function New-PodeWebStep {
@@ -5015,6 +5040,19 @@ function New-PodeWebStep {
     # generate ID
     $Id = Get-PodeWebElementId -Tag Step -Name $Name
 
+    $element = @{
+        Operation     = 'New'
+        ComponentType = 'Element'
+        ObjectType    = 'Step'
+        Name          = $Name
+        DisplayName   = (Protect-PodeWebValue -Value $DisplayName -Default $Name -Encode)
+        ID            = $Id
+        Content       = $Content
+        Icon          = (Protect-PodeWebIconType -Icon $Icon -Element 'Step')
+        IsDynamic     = ($null -ne $ScriptBlock)
+        NoEvents      = $true
+    }
+
     # add route
     $routePath = "/pode.web-dynamic/elements/step/$($Id)/submit"
     if (($null -ne $ScriptBlock) -and !(Test-PodeWebRoute -Path $routePath)) {
@@ -5036,32 +5074,32 @@ function New-PodeWebStep {
 
         $argList = @(
             @{ Data = $ArgumentList },
+            $element,
+            $ElementData,
             $elementLogic
         )
 
         Add-PodeRoute -Method Post -Path $routePath -Authentication $auth -ArgumentList $argList -EndpointName $EndpointName -ScriptBlock {
-            param($Data, $Logic)
-            Set-PodeWebMetadata
-            $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+            param($Data, $Element, $Parent, $Logic)
+            $global:ElementData = $Element
+            $global:ParentData = $Parent
 
-            if ($null -ne $result) {
-                Write-PodeJsonResponse -Value $result
+            try {
+                Set-PodeWebMetadata
+                $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+
+                if ($null -ne $result) {
+                    Write-PodeJsonResponse -Value $result
+                }
+            }
+            finally {
+                $global:ElementData = $null
+                $global:ParentData = $null
             }
         }
     }
 
-    return @{
-        Operation     = 'New'
-        ComponentType = 'Element'
-        ObjectType    = 'Step'
-        Name          = $Name
-        DisplayName   = (Protect-PodeWebValue -Value $DisplayName -Default $Name -Encode)
-        ID            = $Id
-        Content       = $Content
-        Icon          = (Protect-PodeWebIconType -Icon $Icon -Element 'Step')
-        IsDynamic     = ($null -ne $ScriptBlock)
-        NoEvents      = $true
-    }
+    return $element
 }
 
 function Set-PodeWebBreadcrumb {
