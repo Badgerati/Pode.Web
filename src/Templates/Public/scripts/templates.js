@@ -949,27 +949,29 @@ class PodeElement {
         }
 
         filter = filter ?? '';
+        var tag = opts && opts.tag ? opts.tag : this.tag;
 
         // by ID
         var id = this.makeId(data, opts);
         if (id) {
-            return $(`${this.tag}#${id}${filter}`);
+            return $(`${tag}#${id}${filter}`);
         }
 
         // by Name
         if (data.Name) {
-            if (!this.tag && this.type && this.type !== 'element') {
+            if (!tag && this.type && this.type !== 'element') {
                 this.tag = `[pode-object="${this.type}"]`;
+                tag = this.tag;
             }
 
             if (sender) {
-                var obj = sender.find(`${this.tag}[name="${data.Name}"]${filter}`);
+                var obj = sender.find(`${tag}[name="${data.Name}"]${filter}`);
                 if (obj.length > 0) {
                     return obj;
                 }
             }
 
-            return $(`${this.tag}[name="${data.Name}"]${filter}`);
+            return $(`${tag}[name="${data.Name}"]${filter}`);
         }
 
         return null;
@@ -985,7 +987,8 @@ class PodeElement {
             return;
         }
 
-        return obj.attr('pode-id');
+        // pode-id takes precedence, as some elements also have a "for" pointing elsewhere (ie, Steps)
+        return obj.attr('pode-id') ?? obj.attr('for');
     }
 
     static mapColourToClass(colour) {
@@ -4793,33 +4796,16 @@ class PodeTab extends PodeCyclingChildElement {
         }
     }
 
-    static findId(data, sender, filter, opts) {
-        if (data.UUID) {
-            return data.UUID;
+    // tabs are found via their nav-link, whose "for" attribute is the tab's uuid
+    static find(data, sender, filter, opts) {
+        opts = { ...(opts ?? {}), tag: "a.nav-link[data-bs-toggle='tab']" };
+
+        var tab = super.find(data, sender, filter, opts);
+        if (tab && tab.length > 0) {
+            return tab.first();
         }
 
-        filter = filter ?? '';
-        var id = this.makeId(data, opts);
-        var link = null;
-
-        if (id) {
-            link = $(`a.nav-link[data-bs-toggle='tab']#${id}${filter}`);
-        }
-        else if (data.Name) {
-            if (sender) {
-                link = sender.find(`a.nav-link[data-bs-toggle='tab'][name="${data.Name}"]${filter}`);
-            }
-
-            if (!link || link.length === 0) {
-                link = $(`a.nav-link[data-bs-toggle='tab'][name="${data.Name}"]${filter}`);
-            }
-        }
-
-        if (link && link.length > 0) {
-            return link.first().attr('for');
-        }
-
-        return super.findId(data, sender, filter, opts);
+        return null;
     }
 
     new(data, sender, opts) {
