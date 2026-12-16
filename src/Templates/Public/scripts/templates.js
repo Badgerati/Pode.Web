@@ -830,7 +830,7 @@ class PodeElement {
         else {
             opts = {};
 
-            if (this.checkParentType('form')) {
+            if (element.is('form')) {
                 data = element.serialize();
             }
             else {
@@ -1615,20 +1615,27 @@ class PodeRefreshableElement extends PodeTextualElement {
         // button
         return `<button
             type='button'
-            class='btn btn-no-text btn-outline-secondary pode-action-btn pode-${this.getType()}-refresh pode-refresh-btn'
+            class='btn btn-no-text btn-outline-secondary pode-action-btn pode-${this.getType()}-refresh pode-refresh-btn position-relative'
             for='${this.uuid}'
             data-bs-title='Refresh'
             data-bs-toggle='tooltip'>
                 <span class='mdi mdi-refresh mdi-size-20'></span>
+                <span class='pode-refresh-spinner spinner-border spinner-border-sm' role='status' aria-hidden='true' style='display: none'></span>
         </button>`;
     }
 
     bind(data, sender, opts) {
+        if (!this.element) {
+            return;
+        }
+
         super.bind(data, sender, opts);
         var obj = this;
 
         // refresh click
-        this.listen(this.element.find(`.pode-${this.getType()}-refresh`), 'click', function(e, target) {
+        var refreshBtn = this.element.find(`.pode-${this.getType()}-refresh`);
+        this.silence(refreshBtn, 'click');
+        this.listen(refreshBtn, 'click', function(e, target) {
             obj.tooltip(false, target);
             unfocus(target);
             obj.load();
@@ -2224,22 +2231,21 @@ class PodeIcon extends PodeContentElement {
             ele = forObj;
         }
 
+        // remove existing hover handlers before re-binding
+        obj.silence(ele, 'mouseover.podeIconHover');
+        obj.silence(ele, 'mouseout.podeIconHover');
+
         // do we have a hover icon?
         if (this.icons.hover) {
             // add mouseover
-            obj.listen(ele, 'mouseover', function(e, target, sender) {
+            obj.listen(ele, 'mouseover.podeIconHover', function(e, target, sender) {
                 (sender.icon ?? sender).switch({ State: 'hover' }, sender, null);
             });
 
             // add mouseout
-            obj.listen(ele, 'mouseout', function(e, target, sender) {
+            obj.listen(ele, 'mouseout.podeIconHover', function(e, target, sender) {
                 (sender.icon ?? sender).switch({ State: 'base' }, sender, null);
             });
-        }
-        else {
-            // remove mouseover/out
-            obj.silence(ele, 'mouseover');
-            obj.silence(ele, 'mouseout');
         }
     }
 
@@ -3031,6 +3037,20 @@ class PodeTable extends PodeRefreshableElement {
         </span>`;
     }
 
+    spinner(show) {
+        if (!this.hasSpinner || !this.element || (!show && this.loading)) {
+            return;
+        }
+
+        var refreshBtn = this.element.find('.pode-table-refresh');
+        refreshBtn.find('.mdi-refresh').css('visibility', show ? 'hidden' : '');
+        refreshBtn.find('.pode-refresh-spinner').toggle(show);
+
+        var hasRows = this.element.find('table tbody tr').length > 0;
+        var showBottomSpinner = !hasRows || (refreshBtn.length === 0 && !this.autoRefresh.enabled);
+        this.element.find(`span.pode-spinner[for="${this.uuid}"]`).toggle(show && showBottomSpinner);
+    }
+
     getPagingInfo() {
         if (!this.paging.enabled) {
             return null;
@@ -3181,7 +3201,8 @@ class PodeTable extends PodeRefreshableElement {
     load(data, sender, opts) {
         // ensure the table is dynamic, or has "for" attr
         if (!this.dynamic && !this.element.attr('for')) {
-            if (data.Data) {
+            this.element.find('.pode-table-refresh').hide();
+            if (data && data.Data) {
                 this.update(data, sender, opts);
             }
 
@@ -3190,9 +3211,7 @@ class PodeTable extends PodeRefreshableElement {
 
         super.load(data, sender, opts);
 
-        // show spinner
         opts = opts ?? {};
-        this.element.find('table tbody').empty();
 
         // define any table paging
         var query = '';
@@ -3252,11 +3271,29 @@ class PodeTable extends PodeRefreshableElement {
         }
 
         // invoke and load table content
-        sendAjaxReq(url, query, this, true, () => { this.loading = false; }, null, { successCallbackBefore: true });
+        sendAjaxReq(
+            url,
+            query,
+            this,
+            true,
+            () => { this.loading = false; },
+            () => {
+                this.loading = false;
+                this.spinner(false);
+            },
+            { successCallbackBefore: true }
+        );
         this.loading = true;
     }
 
     bind(data, sender, opts) {
+        if (!this.element) {
+            return;
+        }
+
+        this.silence(this.element.find('.pode-table-export, .pode-table-button, table thead th, tbody tr, nav[role="pagination"] .pagination a.page-link, table thead th.pode-table-select-col input, table tbody td.pode-table-select-col input, table tbody td.pode-table-select-col'), 'click');
+        this.silence(this.element.find('input.pode-table-filter, nav[role="pagination"] input.page-size'), 'keyup');
+
         super.bind(data, sender, opts);
         var obj = this;
 
@@ -3560,10 +3597,12 @@ class PodeTable extends PodeRefreshableElement {
             return;
         }
 
-        var rowIndex = row.index();
+        var rawSubId = row.attr('pode-sub-id');
+        var subId = rawSubId != null ? parseInt(rawSubId, 10) : row.index();
 
         // update the row's data
         if (data.Data) {
+            var head = this.element.find('table thead');
             var keys = Object.keys(data.Data);
             var elements = [];
             var renderResult = null;
@@ -3571,21 +3610,33 @@ class PodeTable extends PodeRefreshableElement {
             keys.forEach((key) => {
                 var html = '';
                 var rowData = data.Data[key];
+                var cell = row.find(`td[pode-column="${key}"]`);
+                var header = head.find(`th[name='${key}']`);
+                cell.empty();
 
-                if (Array.isArray(rowData) || rowData.ObjectType) {
-                    renderResult = this.render(rowData, null, this, { subId: rowIndex });
+                if (Array.isArray(rowData) || (rowData && rowData.ObjectType)) {
+                    renderResult = this.render(rowData, null, this, { subId: subId });
                     html = renderResult.html;
-                    elements.push(...(renderResult.elements));
+                    var items = convertToArray(rowData);
+                    convertToArray(renderResult.elements).forEach((e, i) => {
+                        elements.push({
+                            item: e,
+                            data: items[i]
+                        });
+                    });
                 }
-                else {
+                else if (rowData != null) {
                     html = this.sanitize(rowData);
                 }
+                else if (header.length > 0 && header.attr('default-value')) {
+                    html = this.sanitize(header.attr('default-value'));
+                }
 
-                row.find(`td[pode-column="${key}"]`).html(html);
+                cell.html(html);
             });
 
             elements.forEach((e) => {
-                e.finalise(null, rowData, sender, true, opts);
+                e.item.finalise(null, e.data, sender, true, opts);
             });
         }
 
@@ -3595,8 +3646,8 @@ class PodeTable extends PodeRefreshableElement {
         // update the row's forecolour
         setElementStyle(row[0], 'color', data.Colour);
 
-        // binds sort/buttons/etc
-        this.bind(data, sender, opts);
+        // bind tooltips on updated row
+        row.find('[data-bs-toggle="tooltip"]').tooltip();
     }
 
     updateTable(data, sender, opts) {
@@ -3629,6 +3680,12 @@ class PodeTable extends PodeRefreshableElement {
             head.append(value);
         }
 
+        // get senderId if present, and set on table as 'for'
+        if (getTagName(sender) === 'form') {
+            this.element.attr('for', sender.attr('id'));
+            this.element.find('.pode-table-refresh').show();
+        }
+
         // clear the table if no data
         if (data.Data.length <= 0) {
             this.clear(data, sender, opts);
@@ -3637,11 +3694,6 @@ class PodeTable extends PodeRefreshableElement {
 
         // get data keys for table columns
         var keys = Object.keys(data.Data[0]);
-
-        // get senderId if present, and set on table as 'for'
-        if (getTagName(sender) === 'form') {
-            this.element.attr('for', sender.attr('id'));
-        }
 
         // table headers
         value = '<tr>';
@@ -3681,7 +3733,7 @@ class PodeTable extends PodeRefreshableElement {
         var renderResult = null;
 
         data.Data.forEach((item, index) => {
-            value = `<tr ${item[this.dataColumn] != null ? `pode-data-value="${item[this.dataColumn]}"` : ''}>`;
+            value = `<tr pode-sub-id='${index}' ${item[this.dataColumn] != null ? `pode-data-value="${item[this.dataColumn]}"` : ''}>`;
             elements = [];
 
             if (this.multiselect) {
@@ -3713,17 +3765,18 @@ class PodeTable extends PodeRefreshableElement {
                 if (Array.isArray(item[key]) || (item[key] && item[key].ObjectType)) {
                     renderResult = this.render(item[key], null, this, { subId: index });
                     value += renderResult.html;
-                    convertToArray(renderResult.elements).forEach((e) => {
+                    var cellItems = convertToArray(item[key]);
+                    convertToArray(renderResult.elements).forEach((e, i) => {
                         elements.push({
-                            key: key,
-                            item: e
+                            item: e,
+                            data: cellItems[i]
                         });
                     });
                 }
                 else if (item[key] != null) {
                     value += this.sanitize(item[key]);
                 }
-                else if (!item[key] && header.length > 0) {
+                else if (!item[key] && header.length > 0 && header.attr('default-value')) {
                     value += this.sanitize(header.attr('default-value'));
                 }
 
@@ -3733,7 +3786,7 @@ class PodeTable extends PodeRefreshableElement {
             body.append(value);
 
             elements.forEach((e) => {
-                e.item.finalise(null, item[e.key], sender, true, opts);
+                e.item.finalise(null, e.data, sender, true, opts);
             });
         });
 
@@ -5098,8 +5151,9 @@ class PodeChart extends PodeRefreshableElement {
     }
 
     load(data, sender, opts) {
-        if (!this.dynamic) {
-            if (data.Data) {
+        if (!this.dynamic && !this.element.attr('for')) {
+            this.element.find('.pode-chart-refresh').hide();
+            if (data && data.Data) {
                 this.update(data, sender, opts);
             }
 
@@ -5132,6 +5186,12 @@ class PodeChart extends PodeRefreshableElement {
 
     update(data, sender, opts) {
         super.update(data, sender, opts);
+
+        // get senderId if present, and set on chart as 'for'
+        if (this.element && getTagName(sender) === 'form') {
+            this.element.attr('for', sender.attr('id'));
+            this.element.find('.pode-chart-refresh').show();
+        }
 
         // convert chart data points to array
         data.Data = convertToArray(data.Data);
@@ -5212,11 +5272,6 @@ class PodeChart extends PodeRefreshableElement {
 
         // get the chart's canvas and type
         var ctx = this.element.find('canvas')[0].getContext('2d');
-
-        // get senderId if present, and set on canvas as 'for'
-        if (getTagName(sender) === 'form') {
-            this.element.attr('for', sender.attr('id'));
-        }
 
         // colours for lines/bars/segments
         var palette = getChartColourPalette(this.colours);
