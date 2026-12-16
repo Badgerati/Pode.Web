@@ -88,15 +88,18 @@ function New-PodeWebNavLink {
         Add-PodeRoute -Method Post -Path $routePath -Authentication $auth -ArgumentList $argList -EndpointName $EndpointName -ScriptBlock {
             param($Data, $Nav, $Logic)
             $global:NavData = $Nav
-            Set-PodeWebMetadata
 
-            $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
+            try {
+                Set-PodeWebMetadata
+                $result = Invoke-PodeWebScriptBlock -Logic $Logic -Arguments $Data.Data
 
-            if (($null -ne $result) -and !$WebEvent.Response.Headers.ContainsKey('Content-Disposition')) {
-                Write-PodeJsonResponse -Value $result
+                if (($null -ne $result) -and !$WebEvent.Response.Headers.ContainsKey('Content-Disposition')) {
+                    Write-PodeJsonResponse -Value $result
+                }
             }
-
-            $global:NavData = $null
+            finally {
+                $global:NavData = $null
+            }
         }
     }
 
