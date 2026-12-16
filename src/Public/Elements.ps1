@@ -2686,7 +2686,6 @@ function New-PodeWebChart {
         [switch]
         $AutoRefresh,
 
-        [Parameter(ParameterSetName = 'Dynamic')]
         [switch]
         $NoRefresh,
 
@@ -3026,8 +3025,6 @@ function New-PodeWebTable {
         [switch]
         $NoExport,
 
-        [Parameter(ParameterSetName = 'Dynamic')]
-        [Parameter(ParameterSetName = 'Csv')]
         [switch]
         $NoRefresh,
 

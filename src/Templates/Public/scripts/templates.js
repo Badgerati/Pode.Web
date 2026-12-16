@@ -3183,7 +3183,8 @@ class PodeTable extends PodeRefreshableElement {
     load(data, sender, opts) {
         // ensure the table is dynamic, or has "for" attr
         if (!this.dynamic && !this.element.attr('for')) {
-            if (data.Data) {
+            this.element.find('.pode-table-refresh').hide();
+            if (data && data.Data) {
                 this.update(data, sender, opts);
             }
 
@@ -3638,6 +3639,12 @@ class PodeTable extends PodeRefreshableElement {
             head.append(value);
         }
 
+        // get senderId if present, and set on table as 'for'
+        if (getTagName(sender) === 'form') {
+            this.element.attr('for', sender.attr('id'));
+            this.element.find('.pode-table-refresh').show();
+        }
+
         // clear the table if no data
         if (data.Data.length <= 0) {
             this.clear(data, sender, opts);
@@ -3646,11 +3653,6 @@ class PodeTable extends PodeRefreshableElement {
 
         // get data keys for table columns
         var keys = Object.keys(data.Data[0]);
-
-        // get senderId if present, and set on table as 'for'
-        if (getTagName(sender) === 'form') {
-            this.element.attr('for', sender.attr('id'));
-        }
 
         // table headers
         value = '<tr>';
@@ -5094,8 +5096,9 @@ class PodeChart extends PodeRefreshableElement {
     }
 
     load(data, sender, opts) {
-        if (!this.dynamic) {
-            if (data.Data) {
+        if (!this.dynamic && !this.element.attr('for')) {
+            this.element.find('.pode-chart-refresh').hide();
+            if (data && data.Data) {
                 this.update(data, sender, opts);
             }
 
@@ -5128,6 +5131,12 @@ class PodeChart extends PodeRefreshableElement {
 
     update(data, sender, opts) {
         super.update(data, sender, opts);
+
+        // get senderId if present, and set on chart as 'for'
+        if (this.element && getTagName(sender) === 'form') {
+            this.element.attr('for', sender.attr('id'));
+            this.element.find('.pode-chart-refresh').show();
+        }
 
         // convert chart data points to array
         data.Data = convertToArray(data.Data);
@@ -5208,11 +5217,6 @@ class PodeChart extends PodeRefreshableElement {
 
         // get the chart's canvas and type
         var ctx = this.element.find('canvas')[0].getContext('2d');
-
-        // get senderId if present, and set on canvas as 'for'
-        if (getTagName(sender) === 'form') {
-            this.element.attr('for', sender.attr('id'));
-        }
 
         // colours for lines/bars/segments
         var palette = getChartColourPalette(this.colours);
