@@ -1046,23 +1046,27 @@ class PodeElement {
         return obj && obj.length > 0 ? obj : undefined;
     }
 
-    checkParentType(type, recursive) {
-        // generally false if no parent available
+    getParent(type, recursive) {
+        // generally null if no parent available
         if (!this.parent) {
-            return false;
+            return null;
         }
 
-        // check direct parent, return if true else check for recursive use
+        // check direct parent, return if matched else check for recursive use
         if (this.parent.getType() === type.toLowerCase()) {
-            return true;
+            return this.parent;
         }
 
         if (!recursive) {
-            return false;
+            return null;
         }
 
         // check recursively up the parent chain
-        return this.parent.checkParentType(type, recursive);
+        return this.parent.getParent(type, recursive);
+    }
+
+    checkParentType(type, recursive) {
+        return this.getParent(type, recursive) !== null;
     }
 
     getContentArea(order) {
@@ -1698,12 +1702,9 @@ class PodeFormElement extends PodeContentElement {
             this.inForm = true;
         }
 
-        else if (this.parent.asForm && this.checkParentType('modal', true)) {
-            this.inForm = true;
-        }
-
         else {
-            this.inForm = false;
+            var modal = this.getParent('modal', true);
+            this.inForm = !!(modal && modal.asForm);
         }
     }
 
