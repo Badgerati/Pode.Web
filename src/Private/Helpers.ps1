@@ -603,8 +603,8 @@ function Test-PodeWebRoute {
 
     $route = (Get-PodeRoute -Method $Method -Path $Path)
 
-    if (!$NoThrow -and [string]::IsNullOrWhiteSpace($PageData.Name) -and [string]::IsNullOrWhiteSpace($ElementData.Name) -and ($null -ne $route)) {
-        throw "An element with ID '$(Split-Path -Path $Path -Leaf)' already exists"
+    if (!$NoThrow -and [string]::IsNullOrWhiteSpace($PageData.Name) -and [string]::IsNullOrWhiteSpace($ElementData.Name) -and [string]::IsNullOrWhiteSpace($NavData.Name) -and ($null -ne $route)) {
+        throw "An element with route '$Path' already exists"
     }
 
     return ($null -ne $route)
