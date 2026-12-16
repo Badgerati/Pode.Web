@@ -3863,7 +3863,7 @@ function New-PodeWebTile {
     }
 
     # main route to load tile value
-    $basePath = "/pode.web-dynamic/elements/tile/$($Id)/data"
+    $basePath = "/pode.web-dynamic/elements/tile/$($Id)"
     $routePath = "$($basePath)/data"
     if (($null -ne $ScriptBlock) -and !(Test-PodeWebRoute -Path $routePath)) {
         # check for scoped vars
@@ -3925,7 +3925,7 @@ function New-PodeWebTile {
     $clickPath = "$($basePath)/click"
     if (($null -ne $ClickScriptBlock) -and !(Test-PodeWebRoute -Path $clickPath)) {
         # check for scoped vars
-        $ClickScriptBlock, $clickUsingVars = Convert-PodeScopedVariables -ScriptBlock $ScriptBlock -PSSession $PSCmdlet.SessionState
+        $ClickScriptBlock, $clickUsingVars = Convert-PodeScopedVariables -ScriptBlock $ClickScriptBlock -PSSession $PSCmdlet.SessionState
         $clickLogic = @{
             ScriptBlock    = $ClickScriptBlock
             UsingVariables = $clickUsingVars
