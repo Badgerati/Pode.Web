@@ -60,7 +60,7 @@ function Update-PodeWebTable {
 
         # - is table paginated?
         if ($Paginate -or (($PageIndex -gt 0) -and ($TotalItemCount -gt 0))) {
-            if (!$Force -and ($null -ne $ElementData)) {
+            if (!$Force -and ($null -ne $ElementData) -and ($ElementData.ObjectType -ieq 'Table')) {
                 if (!$ElementData.Paging.Enabled) {
                     throw "You cannot paginate a table that does not have paging enabled: $($ElementData.ID)"
                 }
