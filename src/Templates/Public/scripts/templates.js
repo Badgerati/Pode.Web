@@ -830,7 +830,7 @@ class PodeElement {
         else {
             opts = {};
 
-            if (this.checkParentType('form')) {
+            if (element.is('form')) {
                 data = element.serialize();
             }
             else {
